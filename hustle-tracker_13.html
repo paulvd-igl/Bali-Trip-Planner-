@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hustle en route — Bali / Thaïlande</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --bg-deep:#070708;
+    --bg-panel:#121214;
+    --red:#E10600;
+    --red-soft:#FF4D4D;
+    --red-dim:#7A0A06;
+    --red-glow:rgba(225,6,0,0.35);
+    --text-1:#F5F1ED;
+    --text-2:#A8A6A9;
+    --text-3:#6E6C70;
+    --glass-border:rgba(255,255,255,0.09);
+    --glass-bg:linear-gradient(135deg, rgba(255,255,255,0.06), rgba(225,6,0,0.04));
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg-deep);color:var(--text-1);font-family:'Inter',sans-serif;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(225,6,0,0.10), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(225,6,0,0.06), transparent 40%),
+      var(--bg-deep);
+    min-height:100vh;
+  }
+  .app{max-width:1100px;margin:0 auto;padding:28px 18px 80px;}
+
+  .glass{
+    position:relative;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius);
+    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    overflow:hidden;
+    isolation:isolate;
+  }
+  .glass::before{
+    content:"";
+    position:absolute; inset:0;
+    background:radial-gradient(180px circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,0.14), transparent 60%);
+    opacity:0; transition:opacity .25s ease;
+    pointer-events:none;
+    z-index:1;
+  }
+  .glass:hover::before{opacity:1;}
+
+  /* ---------- HERO ---------- */
+  .hero{margin-bottom:26px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px; letter-spacing:.18em; color:var(--red-soft);
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  h1{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(40px,8vw,64px);
+    letter-spacing:.03em;
+    margin:0 0 6px;
+    line-height:.95;
+    background:linear-gradient(100deg,#fff 10%, var(--red-soft) 60%, var(--red) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle{color:var(--text-2); margin:0 0 22px; font-size:15px;}
+
+  .stats-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:12px;}
+  .stat{padding:16px 18px;}
+  .stat-value{
+    display:block; font-family:'JetBrains Mono',monospace; font-weight:700;
+    font-size:26px; color:var(--text-1); text-shadow:0 0 18px var(--red-glow);
+  }
+  .stat-label{display:block; font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.08em; margin-top:4px;}
+
+  /* ---------- TABS ---------- */
+  .tabs{display:flex; gap:8px; margin:26px 0 18px; border-bottom:1px solid var(--glass-border); padding-bottom:0;}
+  .tab{
+    background:none; border:none; color:var(--text-3); font-family:'Inter',sans-serif;
+    font-weight:600; font-size:14px; padding:10px 4px; cursor:pointer; position:relative;
+    border-bottom:2px solid transparent; transition:color .2s;
+  }
+  .tab.active{color:var(--text-1); border-bottom-color:var(--red);}
+  .tab:hover{color:var(--text-1);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- TIMELINE ---------- */
+  .week-block{margin-bottom:22px;}
+  .week-head{
+    display:flex; align-items:baseline; gap:10px; margin-bottom:10px;
+  }
+  .week-title{font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:.04em; color:var(--text-1);}
+  .week-phase{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--red-soft); text-transform:uppercase; letter-spacing:.1em;}
+  .week-strip{
+    display:flex; gap:10px; overflow-x:auto; padding-bottom:8px; scroll-snap-type:x proximity;
+  }
+  .week-strip::-webkit-scrollbar{height:6px;}
+  .week-strip::-webkit-scrollbar-thumb{background:var(--red-dim); border-radius:4px;}
+
+  .day-card{
+    flex:0 0 140px; scroll-snap-align:start; padding:14px 12px; cursor:pointer;
+    transition:transform .18s ease, border-color .18s ease;
+  }
+  .day-card:hover{transform:translateY(-3px); border-color:rgba(225,6,0,0.4);}
+  .day-card.has-data{border-color:rgba(225,6,0,0.5); box-shadow:0 0 22px -6px var(--red-glow);}
+  .day-num{font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700;}
+  .day-dow{font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.06em;}
+  .day-badge{
+    display:inline-block; margin-top:8px; font-size:10px; padding:3px 7px; border-radius:20px;
+    font-family:'JetBrains Mono',monospace; letter-spacing:.04em;
+    border:1px solid var(--glass-border); color:var(--text-2);
+  }
+  .day-focus{margin-top:8px; font-size:12px; color:var(--text-2); line-height:1.3;}
+  .day-gain{margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--red-soft); font-weight:700;}
+  .day-buy{margin-top:4px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-2); font-weight:600;}
+
+  .badge-depart{color:var(--red-soft); border-color:var(--red-soft);}
+  .badge-retour{color:var(--red-soft); border-color:var(--red-soft);}
+  .badge-transition{color:#ffb199; border-color:#ffb199;}
+  .day-mini-icons{display:flex; gap:6px; margin-top:6px; font-size:13px;}
+
+  .goal-row{
+    display:flex; align-items:center; gap:10px; padding:12px 16px; margin-bottom:18px; flex-wrap:wrap;
+  }
+
+  .week-progress{margin-top:8px; margin-bottom:2px;}
+  .progress-track{
+    height:6px; border-radius:6px; background:rgba(255,255,255,0.06); overflow:hidden; margin-top:4px;
+  }
+  .progress-fill{
+    height:100%; border-radius:6px; background:linear-gradient(90deg, var(--red-dim), var(--red-soft));
+    transition:width .3s ease;
+  }
+  .progress-label{font-size:11px; color:var(--text-3); font-family:'JetBrains Mono',monospace; margin-top:4px;}
+
+  .check-item{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); font-size:14px;
+  }
+  .check-item input[type=checkbox]{width:auto; accent-color:var(--red); flex-shrink:0;}
+  .check-item span{flex:1;}
+  .check-item.done span{color:var(--text-3); text-decoration:line-through;}
+
+  .stock-item{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); font-size:14px;
+  }
+  .stock-item input[type=checkbox]{width:auto; accent-color:var(--red); flex-shrink:0;}
+  .stock-item .stock-label{flex:1;}
+  .stock-item.sold .stock-label{color:var(--text-3); text-decoration:line-through;}
+  .stock-item .amt{font-family:'JetBrains Mono',monospace; color:var(--red-soft); font-weight:700; flex-shrink:0;}
+
+  /* ---------- VENTES TAB ---------- */
+  .summary-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px;}
+  .summary-card{padding:14px 16px;}
+  .summary-card .stat-value{font-size:20px;}
+  .entries-list{display:flex; flex-direction:column; gap:8px;}
+  .entry-row{
+    display:flex; align-items:center; gap:12px; padding:12px 14px;
+  }
+  .entry-date{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-3); width:78px; flex-shrink:0;}
+  .entry-label{flex:1; font-size:14px;}
+  .entry-cat{
+    font-size:10px; padding:3px 8px; border-radius:20px; font-family:'JetBrains Mono',monospace;
+    letter-spacing:.04em; border:1px solid var(--glass-border); color:var(--text-2); flex-shrink:0;
+  }
+  .entry-amount{font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--red-soft); width:70px; text-align:right; flex-shrink:0;}
+  .entry-del{background:none; border:none; color:var(--text-3); cursor:pointer; font-size:16px; flex-shrink:0;}
+  .entry-del:hover{color:var(--red-soft);}
+  .empty-state{padding:30px; text-align:center; color:var(--text-3); font-size:14px;}
+
+  /* ---------- CALC TAB ---------- */
+  .calc-card{padding:26px; max-width:480px;}
+  .field{margin-bottom:16px;}
+  label{display:block; font-size:12px; color:var(--text-2); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em;}
+  input,textarea,select{
+    width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--glass-border);
+    border-radius:10px; padding:10px 12px; color:var(--text-1); font-family:'Inter',sans-serif; font-size:14px;
+  }
+  input:focus,textarea:focus,select:focus{outline:none; border-color:var(--red-soft);}
+  .calc-row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .result-box{
+    margin-top:18px; padding:18px; border-radius:14px;
+    background:linear-gradient(135deg, rgba(225,6,0,0.12), rgba(225,6,0,0.02));
+    border:1px solid rgba(225,6,0,0.3);
+  }
+  .result-line{display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; color:var(--text-2);}
+  .result-line.main{font-size:22px; color:var(--text-1); font-family:'JetBrains Mono',monospace; font-weight:700; margin-top:8px;}
+  .btn{
+    background:linear-gradient(135deg, var(--red), var(--red-dim));
+    color:#fff; border:none; border-radius:10px; padding:11px 18px;
+    font-weight:600; font-size:14px; cursor:pointer; font-family:'Inter',sans-serif;
+    box-shadow:0 6px 20px -4px var(--red-glow);
+    transition:transform .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn.ghost{background:none; border:1px solid var(--glass-border); box-shadow:none; color:var(--text-2);}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none;
+    align-items:flex-end; justify-content:center; z-index:50; backdrop-filter:blur(4px);
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+    border-radius:22px 22px 0 0; padding:26px; margin-bottom:0;
+    background:linear-gradient(160deg, #161618, #0c0c0d 70%);
+    border:1px solid var(--glass-border); border-bottom:none;
+  }
+  @media(min-width:700px){
+    .modal-overlay{align-items:center;}
+    .modal{border-radius:22px; border-bottom:1px solid var(--glass-border); margin-bottom:40px;}
+  }
+  .modal-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;}
+  .modal-title{font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:.03em;}
+  .modal-close{background:none; border:none; color:var(--text-2); font-size:22px; cursor:pointer; line-height:1;}
+  .section-label{font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--red-soft); margin:18px 0 10px; font-weight:700;}
+  .mini-row{display:flex; gap:8px; margin-bottom:8px;}
+  .mini-row input{flex:1;}
+  .mini-list{display:flex; flex-direction:column; gap:6px; margin-top:8px;}
+  .mini-item{
+    display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); font-size:13px;
+  }
+  .mini-item span:first-child{flex:1;}
+  .mini-item .amt{font-family:'JetBrains Mono',monospace; color:var(--red-soft); font-weight:700;}
+
+  footer{text-align:center; margin-top:50px; color:var(--text-3); font-size:12px;}
+  footer button{background:none; border:none; color:var(--text-3); text-decoration:underline; cursor:pointer; font-size:12px;}
+
+  /* ---------- CARTE DU VOYAGE ---------- */
+  .map-card{max-width:100% !important;}
+  #mapLeaflet{height:440px; width:100%; border-radius:14px; overflow:hidden; background:#0c0c0d;}
+  .map-pin{width:14px; height:14px; background:var(--red-soft); border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px 4px var(--red-glow);}
+  .leaflet-popup-content-wrapper{background:#141416; color:var(--text-1); border:1px solid var(--glass-border); border-radius:12px;}
+  .leaflet-popup-tip{background:#141416;}
+  .leaflet-popup-content{font-family:'Inter',sans-serif; font-size:13px; line-height:1.4;}
+  .map-legend{display:flex; gap:18px; margin-top:14px; font-size:12px; color:var(--text-2); flex-wrap:wrap;}
+  .legend-line{display:inline-block; width:22px; height:0; border-top:2px solid var(--red-soft); margin-right:6px; vertical-align:middle;}
+  .legend-flight{border-top-style:dashed;}
+  .legend-road{border-top-style:solid; border-top-color:var(--red);}
+
+  /* ---------- ÉCOLE ---------- */
+  .ecole-row{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .ecole-row .ecole-subject{flex:0 0 118px; color:var(--text-2); font-size:12px;}
+  .ecole-row input[type=text]{flex:1;}
+  .ecole-row input[type=checkbox]{width:auto; accent-color:var(--red); flex-shrink:0;}
+
+  /* ---------- PROGRAMME SCOLAIRE (curriculum) ---------- */
+  .curriculum-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px;}
+  .curriculum-card{padding:18px;}
+  .curriculum-progress{font-family:'JetBrains Mono',monospace; color:var(--red-soft); font-size:13px; margin-bottom:10px;}
+  .curriculum-list{display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto; padding-right:4px;}
+
+  /* ---------- METEO ---------- */
+  .weather-grid{display:flex; gap:10px; overflow-x:auto; padding-bottom:6px;}
+  .weather-card{flex:0 0 96px; padding:14px 8px; text-align:center;}
+  .weather-icon{font-size:26px; margin:6px 0;}
+
+  /* ---------- VINTED ---------- */
+  .vinted-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px;}
+  .vinted-card{padding:20px;}
+
+  ::placeholder{color:var(--text-3);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hero">
+    <div class="eyebrow">23 juin — 18 août 2026</div>
+    <h1>HUSTLE EN ROUTE</h1>
+    <p class="subtitle">Préparation → Bali → Sumatra → Thaïlande → Bali · contenu, freelance & revente, jour par jour.</p>
+    <div class="stats-row">
+      <div class="stat glass"><span class="stat-value" id="statGains">0 €</span><span class="stat-label">Gains totaux</span></div>
+      <div class="stat glass"><span class="stat-value" id="statAchats">0 €</span><span class="stat-label">Achats sur place</span></div>
+      <div class="stat glass"><span class="stat-value" id="statNet">0 €</span><span class="stat-label">Net</span></div>
+      <div class="stat glass"><span class="stat-value" id="statVentes">0</span><span class="stat-label">Entrées loggées</span></div>
+      <div class="stat glass"><span class="stat-value" id="statJours">0 / 36</span><span class="stat-label">Jours actifs</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="planning">Planning</button>
+    <button class="tab" data-tab="ventes">Ventes & gains</button>
+    <button class="tab" data-tab="calc">Calculateur marge</button>
+    <button class="tab" data-tab="checklist">Checklist départ</button>
+    <button class="tab" data-tab="stock">Stock maison</button>
+    <button class="tab" data-tab="vinted">Vinted</button>
+    <button class="tab" data-tab="carte">Carte du voyage</button>
+    <button class="tab" data-tab="meteo">Météo</button>
+    <button class="tab" data-tab="curriculum">Programme scolaire</button>
+  </nav>
+
+  <section id="tab-planning" class="tab-panel active">
+    <div class="goal-row glass">
+      <label style="margin:0; flex-shrink:0;">🎯 Objectif hebdo</label>
+      <input type="number" id="weeklyGoalInput" step="10" style="max-width:110px;">
+      <span style="color:var(--text-3); font-size:12px;">€ / semaine — la barre se remplit sur chaque semaine ci-dessous</span>
+    </div>
+    <div id="timeline"></div>
+  </section>
+
+  <section id="tab-ventes" class="tab-panel">
+    <div class="summary-grid" id="catSummary"></div>
+    <div class="entries-list glass" style="padding:6px;" id="entriesList"></div>
+  </section>
+
+  <section id="tab-calc" class="tab-panel">
+    <div class="calc-card glass" style="margin-bottom:18px;">
+      <label style="margin-bottom:10px; color:var(--red-soft);">Convertisseur rapide</label>
+      <div class="calc-row">
+        <div class="field">
+          <label>Devise</label>
+          <select id="convDevise">
+            <option value="17500">Roupie indonésienne (IDR)</option>
+            <option value="39">Baht thaïlandais (THB)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Taux (1€ =)</label>
+          <input type="number" id="convTaux" value="17500" step="1">
+        </div>
+      </div>
+      <div class="field">
+        <label>Montant en devise locale</label>
+        <input type="number" id="convMontant" value="0" step="1000">
+      </div>
+      <div class="result-box" style="margin-top:0;">
+        <div class="result-line main"><span>≈</span><span id="convResultat">0,00 €</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="convUseBtn">Utiliser comme prix d'achat ↓</button>
+      </div>
+      <p style="color:var(--text-3); font-size:11px; margin-top:10px;">Taux indicatif — ajuste-le selon le taux réel sur place.</p>
+    </div>
+
+    <div class="calc-card glass">
+      <div class="field">
+        <label>Nom du vêtement / article</label>
+        <input type="text" id="calcLabel" placeholder="Ex: Veste en jean Levi's">
+      </div>
+      <div class="calc-row">
+        <div class="field">
+          <label>Prix d'achat (€)</label>
+          <input type="number" id="calcAchat" value="0" step="0.5">
+        </div>
+        <div class="field">
+          <label>Prix de vente (€)</label>
+          <input type="number" id="calcVente" value="0" step="0.5">
+        </div>
+      </div>
+      <div class="calc-row">
+        <div class="field">
+          <label>Frais de port (€)</label>
+          <input type="number" id="calcPort" value="0" step="0.5">
+        </div>
+        <div class="field">
+          <label>Commission plateforme (%)</label>
+          <input type="number" id="calcCommission" value="0" step="0.5">
+        </div>
+      </div>
+
+      <div class="result-box">
+        <div class="result-line"><span>Commission prélevée</span><span id="resCommission">0,00 €</span></div>
+        <div class="result-line"><span>Frais totaux</span><span id="resFrais">0,00 €</span></div>
+        <div class="result-line main"><span>Marge nette</span><span id="resMarge">0,00 €</span></div>
+        <div class="result-line"><span>Marge en %</span><span id="resMargePct">0 %</span></div>
+      </div>
+
+      <div class="field" style="margin-top:18px;">
+        <label>Ajouter cette vente à un jour</label>
+        <select id="calcDaySelect"></select>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="calcAddBtn">Ajouter au planning</button>
+        <button class="btn ghost" id="calcResetBtn">Réinitialiser</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-checklist" class="tab-panel">
+    <div class="calc-card glass" style="max-width:560px;">
+      <label style="margin-bottom:10px; color:var(--red-soft);">Avant le départ</label>
+      <div class="mini-list" id="checklistList"></div>
+      <div class="mini-row" style="margin-top:14px;">
+        <input type="text" id="checklistLabel" placeholder="Ajouter un élément (ex: vaccins)">
+        <button class="btn" id="checklistAddBtn" style="padding:10px 14px;">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-stock" class="tab-panel">
+    <div class="calc-card glass" style="max-width:560px;">
+      <label style="margin-bottom:10px; color:var(--red-soft);">Vêtements déjà en stock à la maison</label>
+      <div class="mini-list" id="stockList"></div>
+      <div class="mini-row" style="margin-top:14px;">
+        <input type="text" id="stockLabel" placeholder="Article">
+        <input type="number" id="stockPrix" placeholder="Prix estimé €" style="max-width:130px;">
+        <button class="btn" id="stockAddBtn" style="padding:10px 14px;">+</button>
+      </div>
+      <p style="color:var(--text-3); font-size:11px; margin-top:10px;">Coche "vendu" quand l'article part — ça reste séparé des achats faits sur place pendant le voyage.</p>
+    </div>
+  </section>
+
+  <section id="tab-vinted" class="tab-panel">
+    <div class="summary-grid" id="vintedSummary"></div>
+    <div class="btn-row" style="margin-bottom:16px;">
+      <button class="btn" id="vintedAddBtn">+ Nouvel article</button>
+    </div>
+    <div id="vintedList" class="vinted-grid"></div>
+  </section>
+
+  <section id="tab-carte" class="tab-panel">
+    <div class="calc-card glass map-card">
+      <label style="margin-bottom:10px; color:var(--red-soft);">Notre itinéraire</label>
+      <div id="mapLeaflet"></div>
+      <div class="map-legend">
+        <span><span class="legend-line legend-flight"></span>Vol</span>
+        <span><span class="legend-line legend-road"></span>Route / sur place</span>
+      </div>
+      <p style="color:var(--text-3); font-size:11px; margin-top:10px;">Survole ou clique un point pour voir le détail. Zoom/déplacement à la souris ou au doigt.</p>
+    </div>
+  </section>
+
+  <section id="tab-meteo" class="tab-panel">
+    <div class="calc-card glass" style="max-width:760px;">
+      <label style="margin-bottom:10px; color:var(--red-soft);">Prévisions météo</label>
+      <div class="field">
+        <label>Lieu</label>
+        <select id="meteoLieu"></select>
+      </div>
+      <div id="meteoResult" style="margin-top:14px;"></div>
+      <p style="color:var(--text-3); font-size:11px; margin-top:14px;">Prévisions sur 7 jours obtenues via recherche web en temps réel. Si rien ne s'affiche, change de lieu ou réessaie — la recherche peut parfois échouer.</p>
+    </div>
+  </section>
+
+  <section id="tab-curriculum" class="tab-panel">
+    <p style="color:var(--text-3); font-size:12px; margin-bottom:14px;">Liste indicative basée sur le programme officiel français de Terminale — adapte les intitulés selon ton manuel ou ton professeur si besoin. Coche un chapitre une fois vu/maîtrisé.</p>
+    <div class="curriculum-grid">
+      <div class="calc-card glass curriculum-card">
+        <label style="margin-bottom:4px; color:var(--red-soft);">Spé Maths</label>
+        <div class="curriculum-progress" id="curriculumProgress-spemaths"></div>
+        <div class="curriculum-list" id="curriculumList-spemaths"></div>
+        <div class="mini-row" style="margin-top:12px;">
+          <input type="text" id="curriculumAddInput-spemaths" placeholder="Ajouter un chapitre">
+          <button class="btn" data-subject="spemaths" id="curriculumAddBtn-spemaths" style="padding:10px 14px;">+</button>
+        </div>
+      </div>
+      <div class="calc-card glass curriculum-card">
+        <label style="margin-bottom:4px; color:var(--red-soft);">Maths Expert</label>
+        <div class="curriculum-progress" id="curriculumProgress-mathsexpert"></div>
+        <div class="curriculum-list" id="curriculumList-mathsexpert"></div>
+        <div class="mini-row" style="margin-top:12px;">
+          <input type="text" id="curriculumAddInput-mathsexpert" placeholder="Ajouter un chapitre">
+          <button class="btn" data-subject="mathsexpert" id="curriculumAddBtn-mathsexpert" style="padding:10px 14px;">+</button>
+        </div>
+      </div>
+      <div class="calc-card glass curriculum-card">
+        <label style="margin-bottom:4px; color:var(--red-soft);">Spé Physique-Chimie</label>
+        <div class="curriculum-progress" id="curriculumProgress-spepc"></div>
+        <div class="curriculum-list" id="curriculumList-spepc"></div>
+        <div class="mini-row" style="margin-top:12px;">
+          <input type="text" id="curriculumAddInput-spepc" placeholder="Ajouter un chapitre">
+          <button class="btn" data-subject="spepc" id="curriculumAddBtn-spepc" style="padding:10px 14px;">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Données stockées sur ton compte. <button id="exportBtn">📥 Sauvegarder sur mon ordinateur</button> · <button id="importBtn">📤 Restaurer une sauvegarde</button> · <button id="resetAllBtn">Tout effacer</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="dayModal">
+  <div class="modal glass">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modalDate">--</div>
+        <div class="day-badge" id="modalPhase">--</div>
+      </div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+
+    <div class="section-label">Programme prévu</div>
+    <div id="modalActivite" style="color:var(--text-1); font-size:14px; font-weight:500; white-space:pre-line;"></div>
+
+    <div class="section-label">Suggestion business (1h)</div>
+    <div id="modalFocus" style="color:var(--text-2); font-size:14px;"></div>
+
+    <div class="section-label">Trajets / vol</div>
+    <div class="field"><input type="text" id="modalTrajet" placeholder="Ex: Ubud → Canggu en scooter"></div>
+    <div class="field"><label style="margin-top:0;">Heure de vol (si applicable)</label><input type="time" id="modalVol"></div>
+
+    <div class="section-label">Notes</div>
+    <div class="field"><textarea id="modalNotes" rows="3" placeholder="Idées, ressenti, à refaire demain..."></textarea></div>
+
+    <div class="mini-row" style="align-items:center;">
+      <label style="display:flex; align-items:center; gap:8px; margin:0; flex:1; cursor:pointer; text-transform:none; font-size:13px; color:var(--text-1);">
+        <input type="checkbox" id="modalNoNetwork" style="width:auto; accent-color:var(--red);"> 📡 Pas de réseau ce jour (créneau business à décaler)
+      </label>
+    </div>
+    <div class="field">
+      <label style="margin-top:0;">Photo (lien)</label>
+      <input type="text" id="modalPhoto" placeholder="Lien vers une photo / preuve d'achat-vente">
+    </div>
+
+    <div class="section-label">Programme scolaire (≈1h/jour)</div>
+    <div class="ecole-row">
+      <span class="ecole-subject">Spé Maths</span>
+      <input type="text" id="ecoleSpeMathsChapitre" placeholder="Chapitre du moment">
+      <input type="checkbox" id="ecoleSpeMathsFait" title="Fait">
+    </div>
+    <div class="ecole-row">
+      <span class="ecole-subject">Maths Expert</span>
+      <input type="text" id="ecoleMathsExpertChapitre" placeholder="Chapitre du moment">
+      <input type="checkbox" id="ecoleMathsExpertFait" title="Fait">
+    </div>
+    <div class="ecole-row">
+      <span class="ecole-subject">Spé Physique-Chimie</span>
+      <input type="text" id="ecoleSpePCChapitre" placeholder="Chapitre du moment">
+      <input type="checkbox" id="ecoleSpePCFait" title="Fait">
+    </div>
+
+    <div class="section-label">Ventes du jour (vêtements)</div>
+    <div class="mini-row">
+      <input type="text" id="venteLabel" placeholder="Article">
+      <input type="number" id="venteGain" placeholder="Gain net €" style="max-width:110px;">
+      <button class="btn" id="venteAddBtn" style="padding:10px 14px;">+</button>
+    </div>
+    <div class="mini-list" id="venteList"></div>
+
+    <div class="section-label">Achats sur place (vêtements)</div>
+    <div class="mini-row">
+      <input type="text" id="achatLabel" placeholder="Article repéré / acheté">
+      <input type="number" id="achatPrix" placeholder="Prix payé €" style="max-width:110px;">
+      <button class="btn" id="achatAddBtn" style="padding:10px 14px;">+</button>
+    </div>
+    <div class="mini-list" id="achatList"></div>
+
+    <div class="section-label">Autres gains (contenu / freelance)</div>
+    <div class="mini-row">
+      <select id="gainCat" style="max-width:130px;">
+        <option value="contenu">Contenu</option>
+        <option value="freelance">Freelance</option>
+        <option value="autre">Autre</option>
+      </select>
+      <input type="text" id="gainLabel" placeholder="Description">
+      <input type="number" id="gainMontant" placeholder="€" style="max-width:90px;">
+      <button class="btn" id="gainAddBtn" style="padding:10px 14px;">+</button>
+    </div>
+    <div class="mini-list" id="gainList"></div>
+
+    <div class="btn-row" style="margin-top:22px;">
+      <button class="btn" id="modalSaveBtn">Enregistrer</button>
+      <button class="btn ghost" id="modalCancelBtn">Fermer sans sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'hustle-tracker-data-v1';
+let data = { days: {} };
+let currentDate = null;
+
+const FOCUS_BY_DOW = {
+  1:'🎥 Tournage contenu — filme les rushs du jour',
+  2:'✂️ Montage + publication — programme la semaine',
+  3:'💼 Freelance — réponds et livre une mission',
+  4:'🛍️ Produit digital — avance un template à vendre',
+  5:'👕 Revente prep — photos & fiches vêtements',
+  6:'💬 Communauté — réponses, tendances',
+  0:'📊 Bilan + planification de la semaine'
+};
+
+const DEFAULT_CHECKLIST = [
+  "Visa / autorisation de voyage",
+  "Assurance voyage",
+  "Batteries, chargeurs, adaptateur universel",
+  "Copies des documents (passeport, billets, assurance)"
+];
+
+const NO_NETWORK_DEFAULT = ['2026-07-20','2026-07-21','2026-07-22'];
+
+const DEFAULT_CURRICULUM = {
+  spemaths: [
+    "Suites numériques : limites",
+    "Limites de fonctions",
+    "Continuité d'une fonction, théorème des valeurs intermédiaires",
+    "Dérivation et sens de variation",
+    "Fonction exponentielle",
+    "Fonction logarithme népérien",
+    "Fonctions sinus et cosinus",
+    "Convexité",
+    "Primitives et équations différentielles",
+    "Calcul intégral",
+    "Combinatoire et dénombrement",
+    "Droites et plans dans l'espace",
+    "Orthogonalité et distances dans l'espace",
+    "Représentations paramétriques et équations cartésiennes",
+    "Probabilités conditionnelles et indépendance",
+    "Variables aléatoires, concentration, loi des grands nombres"
+  ],
+  mathsexpert: [
+    "Divisibilité, division euclidienne",
+    "PGCD, théorèmes de Bézout et de Gauss",
+    "Nombres premiers, décomposition en facteurs premiers",
+    "Graphes : sommets, arêtes, matrices d'adjacence",
+    "Calcul matriciel",
+    "Suites de matrices, chaînes de Markov",
+    "Nombres complexes : forme algébrique et géométrique",
+    "Nombres complexes : forme exponentielle, équations du 2nd degré dans ℂ",
+    "Équations polynomiales (degré 3, sommes et produits de racines)"
+  ],
+  spepc: [
+    "Suivi et modélisation de l'évolution d'un système chimique",
+    "Cinétique chimique : facteurs, catalyse, temps de demi-réaction",
+    "Réactions acide-base, pH, constante d'acidité Ka",
+    "Réactions d'oxydoréduction",
+    "Stratégie de synthèse en chimie organique",
+    "Contrôle de la qualité par dosage (titrage)",
+    "Description d'un mouvement : position, vitesse, accélération",
+    "Lois de Newton, mouvement dans un champ uniforme",
+    "Mouvement des satellites et des planètes (lois de Kepler)",
+    "Énergie mécanique : travail, puissance, conservation",
+    "Transferts d'énergie dans un circuit électrique (RC)",
+    "Ondes mécaniques et acoustique",
+    "Lumière : modèle ondulatoire, interférences, diffraction",
+    "Physique quantique : effet photoélectrique",
+    "Évolution temporelle : radioactivité, désintégration"
+  ]
+};
+function buildCurriculum(){
+  const out = {};
+  Object.keys(DEFAULT_CURRICULUM).forEach(subject=>{
+    out[subject] = DEFAULT_CURRICULUM[subject].map(label=>({id:Date.now()+Math.random(), label, done:false}));
+  });
+  return out;
+}
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function fmtDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+
+function generateDates(){
+  const start = new Date(2026,5,23);
+  const end = new Date(2026,7,18);
+  const out = [];
+  let cur = new Date(start);
+  while(cur <= end){
+    out.push(fmtDate(cur));
+    cur.setDate(cur.getDate()+1);
+  }
+  return out;
+}
+const ALL_DATES = generateDates();
+
+function getPhase(dateStr){
+  if(dateStr === '2026-07-12') return {label:'Départ', cls:'badge-depart'};
+  if(dateStr === '2026-07-20') return {label:'Vol → Sumatra', cls:'badge-transition'};
+  if(dateStr === '2026-07-24') return {label:'Vol → Thaïlande', cls:'badge-transition'};
+  if(dateStr === '2026-08-01') return {label:'Départ → Nusa Dua', cls:'badge-transition'};
+  if(dateStr === '2026-08-06') return {label:'Départ → Ubud', cls:'badge-transition'};
+  if(dateStr === '2026-08-16') return {label:'Départ aéroport', cls:'badge-transition'};
+  if(dateStr === '2026-08-17') return {label:'Vol retour', cls:'badge-retour'};
+  if(dateStr === '2026-08-18') return {label:'Retour', cls:'badge-retour'};
+  if(dateStr < '2026-07-12') return {label:'Préparation', cls:''};
+  if(dateStr <= '2026-07-19') return {label:'Bali · Kuta', cls:''};
+  if(dateStr <= '2026-07-23') return {label:'Sumatra', cls:''};
+  if(dateStr <= '2026-07-31') return {label:'Thaïlande · Phuket', cls:''};
+  if(dateStr <= '2026-08-05') return {label:'Bali · Nusa Dua', cls:''};
+  return {label:'Bali · Ubud', cls:''};
+}
+
+const DEFAULT_VOL = {
+  '2026-07-12':'15:55',
+  '2026-07-20':'12:35',
+  '2026-07-24':'09:20',
+  '2026-08-01':'09:30',
+  '2026-08-17':'22:15',
+  '2026-08-18':'13:55'
+};
+
+const ACTIVITIES = {
+  '2026-07-12':"Départ — vol CDG 15h55",
+  '2026-07-13':"Arrivée à Denpasar (Bali)",
+  '2026-07-14':"Kuta — surf 11h, scooter, shopping, massage",
+  '2026-07-15':"Kuta — surf 12h15, scooter, shopping (massage maman 18h)",
+  '2026-07-16':"Kuta — surf 13h15, scooter, shopping, massage",
+  '2026-07-17':"Kuta — surf 7h45 ou 14h15, scooter, shopping, massage",
+  '2026-07-18':"Kuta — surf 8h ou 15h15, scooter, shopping, massage",
+  '2026-07-19':"Dernière nuit à Kuta — Hilton",
+  '2026-07-20':"Vol vers Sumatra (Medan) 12h35-20h40 — nuit en hamac en forêt",
+  '2026-07-21':"Trek dans la jungle avec les orangs-outans — nuit en forêt",
+  '2026-07-22':"Trek dans la jungle avec les orangs-outans — nuit en forêt",
+  '2026-07-23':"Visite des éléphants — nuit à l'hôtel à Medan",
+  '2026-07-24':"Vol vers la Thaïlande 9h20-13h20 (Phuket) — penser à activer la carte SIM",
+  '2026-07-25':"Karon Viewpoint, Old Phuket Town, Promthep Cape, Nai Harn Beach + boxe thaï 21h-23h30",
+  '2026-07-26':"Grand Bouddha, Wat Chalong, Phuket-ville, Naka Market",
+  '2026-07-27':"Croisière en jonque",
+  '2026-07-28':"Jour de repos",
+  '2026-07-29':"Îles Phi Phi, Maya Bay, Khai Islands — journée complète",
+  '2026-07-30':"Réserve de tigres (fin d'après-midi)",
+  '2026-07-31':"Éléphants ou repos",
+  '2026-08-01':"Départ 9h30 vers Nusa Dua (Bali) — hôtel chic",
+  '2026-08-02':"Île aux tortues + snorkeling",
+  '2026-08-03':"Balade en scooter",
+  '2026-08-04':"Arrivée au Hilton",
+  '2026-08-05':"Départ du Hilton (hôtel incroyable)",
+  '2026-08-06':"Départ pour Ubud à midi, arrivée 16h — promenade + pizza",
+  '2026-08-07':"Matin : massage + piscine — Aprèm : vélo vers le nord et Keliki",
+  '2026-08-08':"Palais royal + Campuhan Ridge Walk — dîner Casa Luna + Utama Spices",
+  '2026-08-09':"Balade en scooter vers Gunung Kawi",
+  '2026-08-10':"Matin : spa, massage, yoga — Aprèm : cascades Kanto Lampo",
+  '2026-08-11':"Balade en scooter vers Tirta Empul",
+  '2026-08-12':"Matin : repos — Massage (fille) 17h-18h",
+  '2026-08-13':"Journée yoga",
+  '2026-08-14':"Journée dans les rizières + envol des hérons (près d'Ubud)",
+  '2026-08-15':"Jour de repos",
+  '2026-08-16':"Départ pour l'hôtel de l'aéroport",
+  '2026-08-17':"Vol retour vers la France à 22h15",
+  '2026-08-18':"Arrivée à CDG à 13h55"
+};
+
+const ACTIVITIES_DETAIL = {
+  '2026-07-25':"Karon Viewpoint (gratuit, 1h) — vue sur 3 des plus belles plages de Phuket\nOld Phuket Town (gratuit, 1h) — rues coloniales, boutiques colorées, marchés locaux\nPromthep Cape (gratuit, 2h) — vue imprenable sur l'océan, pointe sud\nNai Harn Beach / Kata Noi (gratuit) — temps libre plage\nMatch de boxe thaï : 21h-23h30",
+  '2026-07-26':"Grand Bouddha de Phuket (gratuit, 20 min) — statue de marbre blanc de 45m sur la colline de Nakkered\nWat Chalong (gratuit, 45 min) — temple bouddhiste le plus important de Phuket\nPhuket-ville (gratuit, 30 min) — bâtiments sino-portugais, cafés, street food, Thalang Road / Soi Romanee / Sunday Walking Street\nNaka Market (gratuit, sam-dim après-midi) — street food thaïe, artisanat local"
+};
+
+function emptyDay(){ return { trajet:'', vol:'', notes:'', ventes:[], achats:[], gains:[], noNetwork:null, photo:'', ecole:null }; }
+function getDay(dateStr){ return data.days[dateStr] || emptyDay(); }
+function dayNoNetwork(dateStr, day){
+  return day.noNetwork === null || day.noNetwork === undefined ? NO_NETWORK_DEFAULT.includes(dateStr) : !!day.noNetwork;
+}
+function defaultEcole(){
+  return {
+    spemaths:{chapitre:'', fait:false},
+    mathsexpert:{chapitre:'', fait:false},
+    spepc:{chapitre:'', fait:false}
+  };
+}
+function getLastChapitre(subjectKey, dateStr){
+  const idx = ALL_DATES.indexOf(dateStr);
+  for(let i=idx-1;i>=0;i--){
+    const d = getDay(ALL_DATES[i]);
+    if(d.ecole && d.ecole[subjectKey] && d.ecole[subjectKey].chapitre){
+      return d.ecole[subjectKey].chapitre;
+    }
+  }
+  return '';
+}
+function dayEcoleAny(day){
+  if(!day.ecole) return false;
+  return !!(day.ecole.spemaths && day.ecole.spemaths.fait) || !!(day.ecole.mathsexpert && day.ecole.mathsexpert.fait) || !!(day.ecole.spepc && day.ecole.spepc.fait);
+}
+
+const MAP_POINTS = [
+  {id:'paris', name:'Paris (CDG)', dates:'12 juil. & 17-18 août', lat:49.0097, lon:2.5479, info:"Départ et retour du voyage"},
+  {id:'kuta', name:'Kuta, Bali', dates:'13-19 juillet', lat:-8.7184, lon:115.1686, info:"Stage de surf, scooter, shopping, massages"},
+  {id:'bukitlawang', name:'Forêt (Bukit Lawang)', dates:'20-22 juillet', lat:3.5567, lon:98.1325, info:"Nuits en hamac, trek orangs-outans"},
+  {id:'medan', name:'Medan, Sumatra', dates:'20 & 23 juillet', lat:3.5952, lon:98.6722, info:"Vol, hôtel, visite des éléphants"},
+  {id:'phuket', name:'Phuket, Thaïlande', dates:'24-31 juillet', lat:7.8804, lon:98.3923, info:"Boxe thaï, jonque, Phi Phi, tigres"},
+  {id:'nusadua', name:'Nusa Dua, Bali', dates:'1-5 août', lat:-8.8008, lon:115.2317, info:"Hôtel chic, île aux tortues, snorkeling"},
+  {id:'ubud', name:'Ubud, Bali', dates:'6-16 août', lat:-8.5069, lon:115.2625, info:"Rizières, temples, yoga, spa"}
+];
+const ROUTE = [
+  ['paris','kuta','flight'],
+  ['kuta','medan','flight'],
+  ['medan','bukitlawang','road'],
+  ['bukitlawang','medan','road'],
+  ['medan','phuket','flight'],
+  ['phuket','nusadua','flight'],
+  ['nusadua','ubud','road'],
+  ['ubud','paris','flight']
+];
+function pointById(id){ return MAP_POINTS.find(p=>p.id===id); }
+
+const WEATHER_LOCATIONS = [
+  {id:'kuta', name:'Kuta, Bali', lat:-8.7184, lon:115.1686},
+  {id:'bukitlawang', name:'Bukit Lawang, Sumatra', lat:3.5567, lon:98.1325},
+  {id:'medan', name:'Medan, Sumatra', lat:3.5952, lon:98.6722},
+  {id:'phuket', name:'Phuket, Thaïlande', lat:7.8804, lon:98.3923},
+  {id:'nusadua', name:'Nusa Dua, Bali', lat:-8.8008, lon:115.2317},
+  {id:'ubud', name:'Ubud, Bali', lat:-8.5069, lon:115.2625},
+  {id:'paris', name:'Paris (retour)', lat:48.8566, lon:2.3522}
+];
+const WMO_ICON = {0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'🌨️',73:'🌨️',75:'🌨️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️'};
+function conditionIcon(text){
+  const t = (text||'').toLowerCase();
+  if(t.indexOf('orage')>-1) return '⛈️';
+  if(t.indexOf('pluie')>-1 || t.indexOf('averse')>-1) return '🌧️';
+  if(t.indexOf('nuage')>-1 || t.indexOf('couvert')>-1) return '⛅';
+  if(t.indexOf('soleil')>-1 || t.indexOf('clair')>-1 || t.indexOf('dégagé')>-1 || t.indexOf('ensoleillé')>-1) return '☀️';
+  if(t.indexOf('brum')>-1 || t.indexOf('brouillard')>-1) return '🌫️';
+  return '🌤️';
+}
+
+function detectCurrentLocationId(){
+  const today = fmtDate(new Date());
+  const phase = getPhase(today).label;
+  if(phase.indexOf('Kuta')>-1) return 'kuta';
+  if(phase.indexOf('Sumatra')>-1) return 'medan';
+  if(phase.indexOf('Thaïlande')>-1) return 'phuket';
+  if(phase.indexOf('Nusa Dua')>-1) return 'nusadua';
+  if(phase.indexOf('Ubud')>-1) return 'ubud';
+  return 'kuta';
+}
+
+function populateMeteoSelect(){
+  const sel = document.getElementById('meteoLieu');
+  sel.innerHTML = WEATHER_LOCATIONS.map(l=>`<option value="${l.id}">${l.name}</option>`).join('');
+  sel.value = detectCurrentLocationId();
+}
+
+function renderWeatherDays(days){
+  const resultEl = document.getElementById('meteoResult');
+  if(!days || !days.length){
+    resultEl.innerHTML = '<div style="color:var(--text-3); font-size:13px;">Pas de données disponibles pour ce lieu / cette période.</div>';
+    return;
+  }
+  resultEl.innerHTML = `<div class="weather-grid">` + days.map(d=>{
+    let dow = d.date;
+    try{ dow = new Intl.DateTimeFormat('fr-FR',{weekday:'short', day:'numeric'}).format(new Date(d.date+'T00:00:00')); }catch(e){}
+    return `<div class="weather-card glass">
+      <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">${dow}</div>
+      <div class="weather-icon">${conditionIcon(d.condition)}</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-weight:700;">${Math.round(d.tempMax)}° / ${Math.round(d.tempMin)}°</div>
+      <div style="font-size:11px; color:var(--red-soft);">💧 ${d.rainChance!=null ? d.rainChance+'%' : '–'}</div>
+      <div style="font-size:10px; color:var(--text-2); margin-top:4px;">${d.condition||''}</div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+async function loadWeather(locId){
+  const resultEl = document.getElementById('meteoResult');
+  resultEl.innerHTML = '<div style="color:var(--text-3); font-size:13px;">Recherche des prévisions…</div>';
+  const loc = WEATHER_LOCATIONS.find(l=>l.id===locId);
+  if(!loc) return;
+  const todayStr = fmtDate(new Date());
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: "Tu es un assistant météo. Réponds UNIQUEMENT avec un objet JSON valide, sans aucun texte avant ou après, sans bloc markdown. Format exact : {\"days\":[{\"date\":\"YYYY-MM-DD\",\"tempMax\":28,\"tempMin\":24,\"condition\":\"court texte en français\",\"rainChance\":40}]} avec exactement 7 entrées, dates consécutives à partir d'aujourd'hui.",
+        messages: [
+          { role: "user", content: "Aujourd'hui nous sommes le " + todayStr + ". Cherche sur le web les prévisions météo réelles et actuelles pour les 7 prochains jours à " + loc.name + " (latitude " + loc.lat + ", longitude " + loc.lon + "). Réponds uniquement avec le JSON demandé, sans aucun commentaire." }
+        ],
+        tools: [{ type: "web_search_20250305", name: "web_search" }]
+      })
+    });
+    const json = await response.json();
+    const textBlocks = (json.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    const cleaned = textBlocks.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(cleaned);
+    renderWeatherDays(parsed.days);
+  }catch(e){
+    console.error('Erreur météo', e);
+    resultEl.innerHTML = '<div style="color:var(--text-3); font-size:13px;">Impossible de récupérer la météo pour le moment. Réessaie plus tard.</div>';
+  }
+}
+document.getElementById('meteoLieu').addEventListener('change', (e)=> loadWeather(e.target.value));
+
+function dayTotal(day){
+  const v = (day.ventes||[]).reduce((s,x)=>s+(Number(x.montant)||0),0);
+  const g = (day.gains||[]).reduce((s,x)=>s+(Number(x.montant)||0),0);
+  return v+g;
+}
+function dayAchatsTotal(day){
+  return (day.achats||[]).reduce((s,x)=>s+(Number(x.montant)||0),0);
+}
+function dayHasData(day){
+  return (day.trajet||day.vol||day.notes||day.photo|| (day.ventes&&day.ventes.length) || (day.achats&&day.achats.length) || (day.gains&&day.gains.length));
+}
+
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    if(res && res.value){ data = JSON.parse(res.value); }
+  }catch(e){ data = { days:{} }; }
+  if(!data.days) data.days = {};
+  if(!data.checklist) data.checklist = DEFAULT_CHECKLIST.map(label=>({id:Date.now()+Math.random(), label, done:false}));
+  if(!data.stock) data.stock = [];
+  if(!data.weeklyGoal) data.weeklyGoal = 200;
+  if(!data.curriculum) data.curriculum = buildCurriculum();
+  if(!data.vinted) data.vinted = [];
+}
+async function saveData(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ console.error('Erreur de sauvegarde', e); }
+}
+
+function weekFmt(d){
+  return new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short'}).format(new Date(d+'T00:00:00'));
+}
+function dowShort(dateStr){
+  return new Intl.DateTimeFormat('fr-FR',{weekday:'short'}).format(new Date(dateStr+'T00:00:00'));
+}
+
+function renderTimeline(){
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+  // chunk into weeks of 7, last chunk = remainder
+  const weeks = [];
+  for(let i=0;i<ALL_DATES.length;i+=7){ weeks.push(ALL_DATES.slice(i,i+7)); }
+
+  weeks.forEach((week, idx)=>{
+    const block = document.createElement('div');
+    block.className = 'week-block';
+    const firstLabel = getPhase(week[0]).label;
+    const lastLabel = getPhase(week[week.length-1]).label;
+    const phaseLabel = firstLabel === lastLabel ? firstLabel : firstLabel + ' → ' + lastLabel;
+    const weekTotal = week.reduce((s,d)=> s + dayTotal(getDay(d)), 0);
+    const goal = data.weeklyGoal || 200;
+    const pct = Math.min(100, (weekTotal/goal)*100);
+    block.innerHTML = `<div class="week-head">
+      <div class="week-title">Semaine ${idx+1}</div>
+      <div class="week-phase">${phaseLabel} · ${weekFmt(week[0])} – ${weekFmt(week[week.length-1])}</div>
+    </div>
+    <div class="week-progress">
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+      <div class="progress-label">${weekTotal.toFixed(0)} € / ${goal} €</div>
+    </div>
+    <div class="week-strip"></div>`;
+    const strip = block.querySelector('.week-strip');
+
+    week.forEach(dateStr=>{
+      const day = getDay(dateStr);
+      const phase = getPhase(dateStr);
+      const dow = new Date(dateStr+'T00:00:00').getDay();
+      const card = document.createElement('div');
+      card.className = 'day-card glass' + (dayHasData(day) ? ' has-data':'');
+      const total = dayTotal(day);
+      const achatsTotal = dayAchatsTotal(day);
+      const noNet = dayNoNetwork(dateStr, day);
+      const ecoleDone = dayEcoleAny(day);
+      card.innerHTML = `
+        <div class="day-num">${dateStr.slice(8,10)}</div>
+        <div class="day-dow">${dowShort(dateStr)}</div>
+        <div class="day-badge ${phase.cls}">${phase.label}</div>
+        <div class="day-focus">${ACTIVITIES[dateStr] || ''}</div>
+        ${total>0 ? `<div class="day-gain">+${total.toFixed(0)} €</div>` : ''}
+        ${achatsTotal>0 ? `<div class="day-buy">-${achatsTotal.toFixed(0)} € achats</div>` : ''}
+        ${(noNet || day.photo || ecoleDone) ? `<div class="day-mini-icons">${noNet ? '<span title="Pas de réseau">📡✕</span>':''}${day.photo ? '<span title="Photo ajoutée">📷</span>':''}${ecoleDone ? '<span title="Travail scolaire fait">🎓</span>':''}</div>` : ''}
+      `;
+      card.addEventListener('click', ()=>openModal(dateStr));
+      strip.appendChild(card);
+    });
+    timeline.appendChild(block);
+  });
+}
+
+function renderStats(){
+  let totalGains = 0, totalAchats = 0, totalEntries = 0, activeDays = 0;
+  ALL_DATES.forEach(dateStr=>{
+    const day = getDay(dateStr);
+    totalGains += dayTotal(day);
+    totalAchats += dayAchatsTotal(day);
+    totalEntries += (day.ventes||[]).length + (day.achats||[]).length + (day.gains||[]).length;
+    if(dayHasData(day)) activeDays++;
+  });
+  document.getElementById('statGains').textContent = totalGains.toFixed(0) + ' €';
+  document.getElementById('statAchats').textContent = totalAchats.toFixed(0) + ' €';
+  document.getElementById('statNet').textContent = (totalGains-totalAchats).toFixed(0) + ' €';
+  document.getElementById('statVentes').textContent = totalEntries;
+  document.getElementById('statJours').textContent = activeDays + ' / ' + ALL_DATES.length;
+}
+
+function catLabel(cat){
+  return {revente:'Revente', achat:'Achat', contenu:'Contenu', freelance:'Freelance', autre:'Autre'}[cat] || cat;
+}
+
+function renderVentesTab(){
+  const summary = document.getElementById('catSummary');
+  const totals = {revente:0, achat:0, contenu:0, freelance:0, autre:0};
+  const allEntries = [];
+
+  ALL_DATES.forEach(dateStr=>{
+    const day = getDay(dateStr);
+    (day.ventes||[]).forEach(v=>{
+      totals.revente += Number(v.montant)||0;
+      allEntries.push({dateStr, cat:'revente', label:v.label, montant:v.montant, id:v.id, type:'vente'});
+    });
+    (day.achats||[]).forEach(a=>{
+      totals.achat += Number(a.montant)||0;
+      allEntries.push({dateStr, cat:'achat', label:a.label, montant:a.montant, id:a.id, type:'achat'});
+    });
+    (day.gains||[]).forEach(g=>{
+      totals[g.cat] = (totals[g.cat]||0) + (Number(g.montant)||0);
+      allEntries.push({dateStr, cat:g.cat, label:g.label, montant:g.montant, id:g.id, type:'gain'});
+    });
+  });
+
+  summary.innerHTML = Object.keys(totals).map(cat=>`
+    <div class="summary-card glass">
+      <span class="stat-value" ${cat==='achat' ? 'style="color:var(--text-2); text-shadow:none;"' : ''}>${cat==='achat' ? '-' : ''}${totals[cat].toFixed(0)} €</span>
+      <span class="stat-label">${catLabel(cat)}</span>
+    </div>`).join('');
+
+  allEntries.sort((a,b)=> b.dateStr.localeCompare(a.dateStr));
+  const list = document.getElementById('entriesList');
+  if(allEntries.length === 0){
+    list.innerHTML = `<div class="empty-state">Aucune entrée pour l'instant. Ajoute une vente, un achat ou un gain depuis un jour du planning, ou via le calculateur.</div>`;
+    return;
+  }
+  list.innerHTML = allEntries.map(e=>`
+    <div class="entry-row">
+      <span class="entry-date">${weekFmt(e.dateStr)}</span>
+      <span class="entry-label">${e.label || '(sans nom)'}</span>
+      <span class="entry-cat">${catLabel(e.cat)}</span>
+      <span class="entry-amount" ${e.type==='achat' ? 'style="color:var(--text-2);"' : ''}>${e.type==='achat' ? '-' : ''}${Number(e.montant).toFixed(0)} €</span>
+      <button class="entry-del" data-date="${e.dateStr}" data-id="${e.id}" data-type="${e.type}">✕</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.entry-del').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const {date, id, type} = btn.dataset;
+      const day = getDay(date);
+      if(type==='vente') day.ventes = (day.ventes||[]).filter(v=>String(v.id)!==id);
+      else if(type==='achat') day.achats = (day.achats||[]).filter(a=>String(a.id)!==id);
+      else day.gains = (day.gains||[]).filter(g=>String(g.id)!==id);
+      data.days[date] = day;
+      await saveData();
+      renderAll();
+    });
+  });
+}
+
+function populateDaySelect(){
+  const sel = document.getElementById('calcDaySelect');
+  sel.innerHTML = ALL_DATES.map(d=>`<option value="${d}">${weekFmt(d)} — ${dowShort(d)}</option>`).join('');
+}
+
+/* ---------- CARTE DU VOYAGE (vraie carte, Leaflet) ---------- */
+let tripMap = null;
+function buildMap(){
+  if(tripMap){ setTimeout(()=>tripMap.invalidateSize(), 50); return; }
+  if(typeof L === 'undefined'){
+    document.getElementById('mapLeaflet').innerHTML = '<div style="padding:20px; color:var(--text-3); font-size:13px;">La carte n\'a pas pu se charger (bibliothèque indisponible).</div>';
+    return;
+  }
+  tripMap = L.map('mapLeaflet', { scrollWheelZoom:true, worldCopyJump:true }).setView([5, 105], 4);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution:'&copy; OpenStreetMap &copy; CARTO',
+    subdomains:'abcd',
+    maxZoom:19
+  }).addTo(tripMap);
+
+  const redIcon = L.divIcon({ className:'', html:'<div class="map-pin"></div>', iconSize:[16,16], iconAnchor:[8,8] });
+
+  MAP_POINTS.forEach((p,i)=>{
+    L.marker([p.lat, p.lon], {icon:redIcon}).addTo(tripMap)
+      .bindPopup(`<strong>${i+1}. ${p.name}</strong><br><span style="color:#FF4D4D; font-family:'JetBrains Mono',monospace; font-size:11px;">${p.dates}</span><br>${p.info}`);
+  });
+
+  ROUTE.forEach(seg=>{
+    const a = pointById(seg[0]), b = pointById(seg[1]);
+    const isFlight = seg[2]==='flight';
+    L.polyline([[a.lat,a.lon],[b.lat,b.lon]], {
+      color: isFlight ? '#FF4D4D' : '#E10600',
+      weight: isFlight ? 2 : 3,
+      dashArray: isFlight ? '8 6' : null,
+      opacity: 0.85
+    }).addTo(tripMap);
+  });
+
+  const bounds = L.latLngBounds(MAP_POINTS.map(p=>[p.lat,p.lon]));
+  tripMap.fitBounds(bounds, { padding:[30,30] });
+  setTimeout(()=>tripMap.invalidateSize(), 100);
+}
+
+/* ---------- CHECKLIST DÉPART ---------- */
+function renderChecklist(){
+  const list = document.getElementById('checklistList');
+  list.innerHTML = data.checklist.map(item=>`
+    <div class="check-item ${item.done?'done':''}">
+      <input type="checkbox" data-id="${item.id}" ${item.done?'checked':''}>
+      <span>${item.label}</span>
+      <button class="entry-del" data-id="${item.id}" data-action="del">✕</button>
+    </div>`).join('') || '<div style="color:var(--text-3); font-size:13px;">Liste vide.</div>';
+
+  list.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', async ()=>{
+      const item = data.checklist.find(i=>String(i.id)===cb.dataset.id);
+      if(item){ item.done = cb.checked; await saveData(); renderChecklist(); }
+    });
+  });
+  list.querySelectorAll('button[data-action=del]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      data.checklist = data.checklist.filter(i=>String(i.id)!==btn.dataset.id);
+      await saveData();
+      renderChecklist();
+    });
+  });
+}
+document.getElementById('checklistAddBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('checklistLabel');
+  const label = input.value.trim();
+  if(!label) return;
+  data.checklist.push({id: Date.now()+Math.random(), label, done:false});
+  input.value = '';
+  await saveData();
+  renderChecklist();
+});
+
+/* ---------- STOCK MAISON ---------- */
+function renderStock(){
+  const list = document.getElementById('stockList');
+  list.innerHTML = data.stock.map(item=>`
+    <div class="stock-item ${item.sold?'sold':''}">
+      <input type="checkbox" data-id="${item.id}" ${item.sold?'checked':''}>
+      <span class="stock-label">${item.label}</span>
+      <span class="amt">${Number(item.prix||0).toFixed(0)} €</span>
+      <button class="entry-del" data-id="${item.id}" data-action="del">✕</button>
+    </div>`).join('') || '<div style="color:var(--text-3); font-size:13px;">Aucun article enregistré pour le moment.</div>';
+
+  list.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', async ()=>{
+      const item = data.stock.find(i=>String(i.id)===cb.dataset.id);
+      if(item){ item.sold = cb.checked; await saveData(); renderStock(); }
+    });
+  });
+  list.querySelectorAll('button[data-action=del]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      data.stock = data.stock.filter(i=>String(i.id)!==btn.dataset.id);
+      await saveData();
+      renderStock();
+    });
+  });
+}
+document.getElementById('stockAddBtn').addEventListener('click', async ()=>{
+  const labelInput = document.getElementById('stockLabel');
+  const prixInput = document.getElementById('stockPrix');
+  const label = labelInput.value.trim();
+  if(!label) return;
+  data.stock.push({id: Date.now()+Math.random(), label, prix: prixInput.value||0, sold:false});
+  labelInput.value=''; prixInput.value='';
+  await saveData();
+  renderStock();
+});
+
+/* ---------- PROGRAMME SCOLAIRE (curriculum) ---------- */
+const CURRICULUM_SUBJECTS = ['spemaths','mathsexpert','spepc'];
+function renderCurriculum(){
+  CURRICULUM_SUBJECTS.forEach(subject=>{
+    const items = data.curriculum[subject] || [];
+    const done = items.filter(i=>i.done).length;
+    document.getElementById('curriculumProgress-'+subject).textContent = done + ' / ' + items.length + ' chapitres faits';
+    const list = document.getElementById('curriculumList-'+subject);
+    list.innerHTML = items.map(item=>`
+      <div class="check-item ${item.done?'done':''}">
+        <input type="checkbox" data-subject="${subject}" data-id="${item.id}">
+        <span>${item.label}</span>
+        <button class="entry-del" data-subject="${subject}" data-id="${item.id}" data-action="del">✕</button>
+      </div>`).join('') || '<div style="color:var(--text-3); font-size:13px;">Liste vide.</div>';
+    list.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+      cb.checked = items.find(i=>String(i.id)===cb.dataset.id).done;
+      cb.addEventListener('change', async ()=>{
+        const item = data.curriculum[subject].find(i=>String(i.id)===cb.dataset.id);
+        if(item){ item.done = cb.checked; await saveData(); renderCurriculum(); }
+      });
+    });
+    list.querySelectorAll('button[data-action=del]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        data.curriculum[subject] = data.curriculum[subject].filter(i=>String(i.id)!==btn.dataset.id);
+        await saveData();
+        renderCurriculum();
+      });
+    });
+  });
+}
+CURRICULUM_SUBJECTS.forEach(subject=>{
+  document.getElementById('curriculumAddBtn-'+subject).addEventListener('click', async ()=>{
+    const input = document.getElementById('curriculumAddInput-'+subject);
+    const label = input.value.trim();
+    if(!label) return;
+    data.curriculum[subject].push({id: Date.now()+Math.random(), label, done:false});
+    input.value = '';
+    await saveData();
+    renderCurriculum();
+  });
+});
+
+/* ---------- MODAL ---------- */
+/* ---------- VINTED ---------- */
+function escapeAttr(s){ return (s||'').toString().replace(/"/g,'&quot;'); }
+function escapeHtml(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function debounce(fn, delay){
+  let t;
+  return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), delay); };
+}
+const debouncedSave = debounce(()=>saveData(), 600);
+const debouncedFullRefresh = debounce(()=>{ renderStats(); renderTimeline(); }, 700);
+
+const VINTED_ETATS = ["Neuf avec étiquette","Neuf sans étiquette","Très bon état","Bon état","Satisfaisant"];
+
+function vintedTotals(){
+  let totalPotentiel=0, totalVendu=0, totalRestant=0;
+  data.vinted.forEach(item=>{
+    const m = (Number(item.prix)||0) - (Number(item.achat)||0);
+    totalPotentiel += m;
+    if(item.statut==='vendu') totalVendu += m; else totalRestant += m;
+  });
+  return {totalPotentiel, totalVendu, totalRestant};
+}
+function renderVintedSummary(){
+  const t = vintedTotals();
+  document.getElementById('vintedSummary').innerHTML = `
+    <div class="summary-card glass"><span class="stat-value">${t.totalPotentiel.toFixed(0)} €</span><span class="stat-label">Marge totale (tous statuts)</span></div>
+    <div class="summary-card glass"><span class="stat-value" style="color:var(--red-soft);">${t.totalVendu.toFixed(0)} €</span><span class="stat-label">Marge déjà vendue (dans les gains)</span></div>
+    <div class="summary-card glass"><span class="stat-value">${t.totalRestant.toFixed(0)} €</span><span class="stat-label">Marge restante à faire</span></div>
+  `;
+}
+
+function clampToTripRange(dateStr){
+  if(dateStr < ALL_DATES[0]) return ALL_DATES[0];
+  if(dateStr > ALL_DATES[ALL_DATES.length-1]) return ALL_DATES[ALL_DATES.length-1];
+  return dateStr;
+}
+function addVintedSale(item){
+  const dateStr = clampToTripRange(fmtDate(new Date()));
+  const day = getDay(dateStr);
+  const marge = (Number(item.prix)||0) - (Number(item.achat)||0);
+  const entryId = Date.now()+Math.random();
+  day.ventes = day.ventes || [];
+  day.ventes.push({id: entryId, label: item.nom || 'Article Vinted', montant: marge.toFixed(2)});
+  data.days[dateStr] = day;
+  item.saleEntry = {date: dateStr, id: entryId};
+}
+function removeVintedSale(item){
+  if(!item.saleEntry) return;
+  const day = getDay(item.saleEntry.date);
+  day.ventes = (day.ventes||[]).filter(v=>String(v.id)!==String(item.saleEntry.id));
+  data.days[item.saleEntry.date] = day;
+  item.saleEntry = null;
+}
+
+function vintedCardHTML(item){
+  return `<div class="vinted-card glass" data-id="${item.id}">
+    <div class="field"><label>Nom de l'article</label><input type="text" class="vNom" data-field="nom" value="${escapeAttr(item.nom)}" placeholder="Ex: Veste en jean Levi's"></div>
+    <div class="calc-row">
+      <div class="field"><label>Catégorie</label><input type="text" class="vCat" data-field="categorie" value="${escapeAttr(item.categorie)}" placeholder="Ex: Vêtements femme"></div>
+      <div class="field"><label>Taille</label><input type="text" class="vTaille" data-field="taille" value="${escapeAttr(item.taille)}" placeholder="Ex: M / 38"></div>
+    </div>
+    <div class="field"><label>État</label>
+      <select class="vEtat">${VINTED_ETATS.map(o=>`<option value="${o}" ${item.etat===o?'selected':''}>${o}</option>`).join('')}</select>
+    </div>
+    <div class="calc-row">
+      <div class="field"><label>Prix d'achat (€)</label><input type="number" class="vAchat" data-field="achat" value="${item.achat||0}" step="0.5"></div>
+      <div class="field"><label>Prix de vente (€)</label><input type="number" class="vPrix" data-field="prix" value="${item.prix||0}" step="0.5"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea class="vDesc" data-field="description" rows="3" placeholder="Décris l'article comme sur Vinted...">${escapeHtml(item.description)}</textarea></div>
+    <div class="field"><label>Photo (lien)</label><input type="text" class="vPhoto" data-field="photo" value="${escapeAttr(item.photo)}" placeholder="Lien vers une photo"></div>
+    <div class="field"><label>Statut</label>
+      <select class="vStatut">
+        <option value="brouillon" ${item.statut==='brouillon'?'selected':''}>Brouillon</option>
+        <option value="enligne" ${item.statut==='enligne'?'selected':''}>En ligne sur Vinted</option>
+        <option value="vendu" ${item.statut==='vendu'?'selected':''}>Vendu</option>
+      </select>
+    </div>
+    <div class="result-box" style="margin-top:10px;">
+      <div class="result-line main"><span>Marge estimée</span><span class="vMarge">0,00 €</span></div>
+    </div>
+    ${item.saleEntry ? `<div style="font-size:11px; color:var(--text-3); margin-top:8px;">✓ Comptée dans les gains du ${weekFmt(item.saleEntry.date)}</div>` : ''}
+    <div class="btn-row"><button class="btn ghost vCopyBtn">📋 Copier la fiche</button><button class="btn ghost vDelBtn">Supprimer</button></div>
+  </div>`;
+}
+
+function buildVintedClipboardText(item){
+  const lines = [];
+  lines.push(item.nom || '(Sans titre)');
+  if(item.categorie) lines.push('Catégorie : ' + item.categorie);
+  if(item.taille) lines.push('Taille : ' + item.taille);
+  lines.push('État : ' + (item.etat||''));
+  lines.push('Prix : ' + (Number(item.prix)||0).toFixed(2) + ' €');
+  if(item.description) lines.push('\n' + item.description);
+  return lines.join('\n');
+}
+
+function renderVinted(){
+  renderVintedSummary();
+  const wrap = document.getElementById('vintedList');
+  if(!data.vinted.length){
+    wrap.innerHTML = '<div class="empty-state">Aucun article pour le moment. Clique sur "+ Nouvel article" pour créer une fiche.</div>';
+    return;
+  }
+  wrap.innerHTML = data.vinted.map(item=>vintedCardHTML(item)).join('');
+  wrap.querySelectorAll('.vinted-card').forEach(card=>{
+    const id = card.dataset.id;
+    const item = data.vinted.find(i=>String(i.id)===id);
+    const margeEl = card.querySelector('.vMarge');
+    function recompute(){
+      const achat = Number(card.querySelector('.vAchat').value)||0;
+      const prix = Number(card.querySelector('.vPrix').value)||0;
+      margeEl.textContent = (prix-achat).toFixed(2)+' €';
+    }
+    recompute();
+    card.querySelectorAll('input.vNom, input.vCat, input.vTaille, textarea.vDesc, input.vPhoto').forEach(el=>{
+      el.addEventListener('input', ()=>{
+        item[el.dataset.field] = el.value;
+        if(el.classList.contains('vNom') && item.statut==='vendu' && item.saleEntry){
+          const day = getDay(item.saleEntry.date);
+          const v = (day.ventes||[]).find(v=>String(v.id)===String(item.saleEntry.id));
+          if(v){ v.label = el.value || 'Article Vinted'; data.days[item.saleEntry.date] = day; }
+        }
+        debouncedSave();
+      });
+    });
+    card.querySelectorAll('input.vAchat, input.vPrix').forEach(el=>{
+      el.addEventListener('input', ()=>{
+        item[el.dataset.field] = el.value;
+        recompute();
+        renderVintedSummary();
+        if(item.statut==='vendu' && item.saleEntry){
+          const day = getDay(item.saleEntry.date);
+          const v = (day.ventes||[]).find(v=>String(v.id)===String(item.saleEntry.id));
+          if(v){ v.montant = ((Number(item.prix)||0)-(Number(item.achat)||0)).toFixed(2); data.days[item.saleEntry.date] = day; }
+          debouncedFullRefresh();
+        }
+        debouncedSave();
+      });
+    });
+    card.querySelector('.vEtat').addEventListener('change', async (e)=>{ item.etat = e.target.value; await saveData(); });
+    card.querySelector('.vStatut').addEventListener('change', async (e)=>{
+      const oldStatut = item.statut;
+      item.statut = e.target.value;
+      if(item.statut === 'vendu' && oldStatut !== 'vendu'){
+        addVintedSale(item);
+      } else if(item.statut !== 'vendu' && oldStatut === 'vendu'){
+        removeVintedSale(item);
+      }
+      await saveData();
+      renderAll();
+    });
+    const copyBtn = card.querySelector('.vCopyBtn');
+    copyBtn.addEventListener('click', async ()=>{
+      const text = buildVintedClipboardText(item);
+      try{
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copié ✓';
+        setTimeout(()=>{ copyBtn.textContent = '📋 Copier la fiche'; }, 1500);
+      }catch(e){
+        alert('Impossible de copier automatiquement. Copie le texte ci-dessous manuellement :\n\n' + text);
+      }
+    });
+    card.querySelector('.vDelBtn').addEventListener('click', async ()=>{
+      if(item.saleEntry){ removeVintedSale(item); }
+      data.vinted = data.vinted.filter(i=>String(i.id)!==id);
+      await saveData();
+      renderAll();
+    });
+  });
+}
+document.getElementById('vintedAddBtn').addEventListener('click', async ()=>{
+  data.vinted.unshift({id: Date.now()+Math.random(), nom:'', categorie:'', taille:'', etat:'Bon état', achat:0, prix:0, description:'', photo:'', statut:'brouillon', saleEntry:null});
+  await saveData();
+  renderVinted();
+});
+
+/* ---------- SAUVEGARDE LOCALE (export / import) ---------- */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hustle-tracker-sauvegarde-' + fmtDate(new Date()) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById('importBtn').addEventListener('click', ()=>{
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev)=>{
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(!parsed || typeof parsed !== 'object' || !parsed.days) throw new Error('format invalide');
+      data = parsed;
+      if(!data.checklist) data.checklist = DEFAULT_CHECKLIST.map(label=>({id:Date.now()+Math.random(), label, done:false}));
+      if(!data.stock) data.stock = [];
+      if(!data.vinted) data.vinted = [];
+      if(!data.weeklyGoal) data.weeklyGoal = 200;
+      if(!data.curriculum) data.curriculum = buildCurriculum();
+      await saveData();
+      document.getElementById('weeklyGoalInput').value = data.weeklyGoal;
+      renderAll();
+      alert('Sauvegarde importée avec succès !');
+    }catch(err){
+      alert('Ce fichier ne semble pas être une sauvegarde valide du tracker.');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+function openModal(dateStr){
+  currentDate = dateStr;
+  const day = getDay(dateStr);
+  const phase = getPhase(dateStr);
+  const dow = new Date(dateStr+'T00:00:00').getDay();
+
+  document.getElementById('modalDate').textContent = new Intl.DateTimeFormat('fr-FR',{weekday:'long', day:'numeric', month:'long'}).format(new Date(dateStr+'T00:00:00'));
+  document.getElementById('modalPhase').textContent = phase.label;
+  document.getElementById('modalPhase').className = 'day-badge ' + phase.cls;
+  document.getElementById('modalFocus').textContent = FOCUS_BY_DOW[dow];
+  document.getElementById('modalActivite').textContent = ACTIVITIES_DETAIL[dateStr] || ACTIVITIES[dateStr] || 'Programme non renseigné — ajoute tes notes ci-dessous.';
+  document.getElementById('modalTrajet').value = day.trajet || '';
+  document.getElementById('modalVol').value = day.vol || DEFAULT_VOL[dateStr] || '';
+  document.getElementById('modalNotes').value = day.notes || '';
+  document.getElementById('modalNoNetwork').checked = dayNoNetwork(dateStr, day);
+  document.getElementById('modalPhoto').value = day.photo || '';
+  const ecole = day.ecole || defaultEcole();
+  document.getElementById('ecoleSpeMathsChapitre').value = ecole.spemaths.chapitre || getLastChapitre('spemaths', dateStr);
+  document.getElementById('ecoleSpeMathsFait').checked = !!ecole.spemaths.fait;
+  document.getElementById('ecoleMathsExpertChapitre').value = ecole.mathsexpert.chapitre || getLastChapitre('mathsexpert', dateStr);
+  document.getElementById('ecoleMathsExpertFait').checked = !!ecole.mathsexpert.fait;
+  document.getElementById('ecoleSpePCChapitre').value = ecole.spepc.chapitre || getLastChapitre('spepc', dateStr);
+  document.getElementById('ecoleSpePCFait').checked = !!ecole.spepc.fait;
+  renderMiniLists(day);
+
+  document.getElementById('dayModal').classList.add('open');
+}
+function renderMiniLists(day){
+  const venteList = document.getElementById('venteList');
+  venteList.innerHTML = (day.ventes||[]).map(v=>`
+    <div class="mini-item">
+      <span>${v.label}</span><span class="amt">+${Number(v.montant).toFixed(0)} €</span>
+      <button class="entry-del" data-kind="vente" data-id="${v.id}">✕</button>
+    </div>`).join('') || '<div style="color:var(--text-3); font-size:12px;">Aucune vente loggée ce jour.</div>';
+
+  const achatList = document.getElementById('achatList');
+  achatList.innerHTML = (day.achats||[]).map(a=>`
+    <div class="mini-item">
+      <span>${a.label}</span><span class="amt" style="color:var(--text-2);">-${Number(a.montant).toFixed(0)} €</span>
+      <button class="entry-del" data-kind="achat" data-id="${a.id}">✕</button>
+    </div>`).join('') || '<div style="color:var(--text-3); font-size:12px;">Aucun achat loggé ce jour.</div>';
+
+  const gainList = document.getElementById('gainList');
+  gainList.innerHTML = (day.gains||[]).map(g=>`
+    <div class="mini-item">
+      <span>${g.label} <span style="color:var(--text-3);">(${catLabel(g.cat)})</span></span>
+      <span class="amt">+${Number(g.montant).toFixed(0)} €</span>
+      <button class="entry-del" data-kind="gain" data-id="${g.id}">✕</button>
+    </div>`).join('') || '<div style="color:var(--text-3); font-size:12px;">Aucun gain loggé ce jour.</div>';
+
+  venteList.querySelectorAll('.entry-del').forEach(btn=> btn.addEventListener('click', ()=>{
+    day.ventes = (day.ventes||[]).filter(v=>String(v.id)!==btn.dataset.id);
+    renderMiniLists(day);
+  }));
+  achatList.querySelectorAll('.entry-del').forEach(btn=> btn.addEventListener('click', ()=>{
+    day.achats = (day.achats||[]).filter(a=>String(a.id)!==btn.dataset.id);
+    renderMiniLists(day);
+  }));
+  gainList.querySelectorAll('.entry-del').forEach(btn=> btn.addEventListener('click', ()=>{
+    day.gains = (day.gains||[]).filter(g=>String(g.id)!==btn.dataset.id);
+    renderMiniLists(day);
+  }));
+  document.getElementById('dayModal')._currentDay = day;
+}
+
+document.getElementById('venteAddBtn').addEventListener('click', ()=>{
+  const label = document.getElementById('venteLabel').value.trim();
+  const montant = document.getElementById('venteGain').value;
+  if(!label || !montant) return;
+  const day = document.getElementById('dayModal')._currentDay;
+  day.ventes = day.ventes || [];
+  day.ventes.push({id: Date.now()+Math.random(), label, montant});
+  document.getElementById('venteLabel').value = '';
+  document.getElementById('venteGain').value = '';
+  renderMiniLists(day);
+});
+document.getElementById('achatAddBtn').addEventListener('click', ()=>{
+  const label = document.getElementById('achatLabel').value.trim();
+  const montant = document.getElementById('achatPrix').value;
+  if(!label || !montant) return;
+  const day = document.getElementById('dayModal')._currentDay;
+  day.achats = day.achats || [];
+  day.achats.push({id: Date.now()+Math.random(), label, montant});
+  document.getElementById('achatLabel').value = '';
+  document.getElementById('achatPrix').value = '';
+  renderMiniLists(day);
+});
+document.getElementById('gainAddBtn').addEventListener('click', ()=>{
+  const label = document.getElementById('gainLabel').value.trim();
+  const montant = document.getElementById('gainMontant').value;
+  const cat = document.getElementById('gainCat').value;
+  if(!label || !montant) return;
+  const day = document.getElementById('dayModal')._currentDay;
+  day.gains = day.gains || [];
+  day.gains.push({id: Date.now()+Math.random(), label, montant, cat});
+  document.getElementById('gainLabel').value = '';
+  document.getElementById('gainMontant').value = '';
+  renderMiniLists(day);
+});
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+function closeModal(){ document.getElementById('dayModal').classList.remove('open'); }
+
+document.getElementById('modalSaveBtn').addEventListener('click', async ()=>{
+  const day = document.getElementById('dayModal')._currentDay;
+  day.trajet = document.getElementById('modalTrajet').value;
+  day.vol = document.getElementById('modalVol').value;
+  day.notes = document.getElementById('modalNotes').value;
+  day.noNetwork = document.getElementById('modalNoNetwork').checked;
+  day.photo = document.getElementById('modalPhoto').value;
+  day.ecole = {
+    spemaths:{chapitre:document.getElementById('ecoleSpeMathsChapitre').value, fait:document.getElementById('ecoleSpeMathsFait').checked},
+    mathsexpert:{chapitre:document.getElementById('ecoleMathsExpertChapitre').value, fait:document.getElementById('ecoleMathsExpertFait').checked},
+    spepc:{chapitre:document.getElementById('ecoleSpePCChapitre').value, fait:document.getElementById('ecoleSpePCFait').checked}
+  };
+  data.days[currentDate] = day;
+  await saveData();
+  closeModal();
+  renderAll();
+});
+
+/* ---------- CALCULATEUR ---------- */
+function updateCalc(){
+  const achat = Number(document.getElementById('calcAchat').value)||0;
+  const vente = Number(document.getElementById('calcVente').value)||0;
+  const port = Number(document.getElementById('calcPort').value)||0;
+  const commPct = Number(document.getElementById('calcCommission').value)||0;
+  const commission = vente * (commPct/100);
+  const frais = port + commission;
+  const marge = vente - achat - frais;
+  const margePct = vente>0 ? (marge/vente*100) : 0;
+  document.getElementById('resCommission').textContent = commission.toFixed(2) + ' €';
+  document.getElementById('resFrais').textContent = frais.toFixed(2) + ' €';
+  document.getElementById('resMarge').textContent = marge.toFixed(2) + ' €';
+  document.getElementById('resMargePct').textContent = margePct.toFixed(0) + ' %';
+}
+['calcAchat','calcVente','calcPort','calcCommission'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', updateCalc);
+});
+document.getElementById('calcResetBtn').addEventListener('click', ()=>{
+  ['calcLabel'].forEach(id=>document.getElementById(id).value='');
+  ['calcAchat','calcVente','calcPort','calcCommission'].forEach(id=>document.getElementById(id).value=0);
+  updateCalc();
+});
+document.getElementById('calcAddBtn').addEventListener('click', async ()=>{
+  const label = document.getElementById('calcLabel').value.trim() || 'Article';
+  const vente = Number(document.getElementById('calcVente').value)||0;
+  const achat = Number(document.getElementById('calcAchat').value)||0;
+  const port = Number(document.getElementById('calcPort').value)||0;
+  const commPct = Number(document.getElementById('calcCommission').value)||0;
+  const marge = vente - achat - port - (vente*commPct/100);
+  const dateStr = document.getElementById('calcDaySelect').value;
+  const day = getDay(dateStr);
+  day.ventes = day.ventes || [];
+  day.ventes.push({id: Date.now()+Math.random(), label, montant: marge.toFixed(2)});
+  data.days[dateStr] = day;
+  await saveData();
+  renderAll();
+  document.getElementById('calcAddBtn').textContent = 'Ajouté ✓';
+  setTimeout(()=> document.getElementById('calcAddBtn').textContent = 'Ajouter au planning', 1400);
+});
+
+/* ---------- CONVERTISSEUR DEVISE ---------- */
+function updateConv(){
+  const taux = Number(document.getElementById('convTaux').value)||1;
+  const montant = Number(document.getElementById('convMontant').value)||0;
+  const eur = taux>0 ? montant/taux : 0;
+  document.getElementById('convResultat').textContent = eur.toFixed(2) + ' €';
+}
+document.getElementById('convDevise').addEventListener('change', (e)=>{
+  document.getElementById('convTaux').value = e.target.value;
+  updateConv();
+});
+['convTaux','convMontant'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', updateConv);
+});
+document.getElementById('convUseBtn').addEventListener('click', ()=>{
+  const taux = Number(document.getElementById('convTaux').value)||1;
+  const montant = Number(document.getElementById('convMontant').value)||0;
+  const eur = taux>0 ? montant/taux : 0;
+  document.getElementById('calcAchat').value = eur.toFixed(2);
+  updateCalc();
+});
+
+/* ---------- OBJECTIF HEBDO ---------- */
+document.getElementById('weeklyGoalInput').addEventListener('change', async (e)=>{
+  data.weeklyGoal = Number(e.target.value)||200;
+  await saveData();
+  renderTimeline();
+});
+
+/* ---------- TABS (navigation) ---------- */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab === 'carte'){ buildMap(); }
+  });
+});
+
+/* ---------- LIQUID GLASS CURSOR EFFECT ---------- */
+document.addEventListener('mousemove', (e)=>{
+  document.querySelectorAll('.glass').forEach(el=>{
+    const r = el.getBoundingClientRect();
+    if(e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom){
+      el.style.setProperty('--mx', ((e.clientX-r.left)/r.width*100)+'%');
+      el.style.setProperty('--my', ((e.clientY-r.top)/r.height*100)+'%');
+    }
+  });
+});
+
+/* ---------- RESET ---------- */
+document.getElementById('resetAllBtn').addEventListener('click', async ()=>{
+  if(!confirm('Effacer toutes les données du tracker ? Cette action est irréversible.')) return;
+  data = { days:{}, checklist: DEFAULT_CHECKLIST.map(label=>({id:Date.now()+Math.random(), label, done:false})), stock:[], vinted:[], weeklyGoal:200, curriculum: buildCurriculum() };
+  await saveData();
+  document.getElementById('weeklyGoalInput').value = data.weeklyGoal;
+  renderAll();
+});
+
+function renderAll(){
+  renderTimeline();
+  renderStats();
+  renderVentesTab();
+  renderChecklist();
+  renderStock();
+  renderCurriculum();
+  renderVinted();
+}
+
+(async function init(){
+  await loadData();
+  populateDaySelect();
+  document.getElementById('weeklyGoalInput').value = data.weeklyGoal;
+  document.getElementById('convTaux').value = document.getElementById('convDevise').value;
+  updateCalc();
+  updateConv();
+  populateMeteoSelect();
+  loadWeather(document.getElementById('meteoLieu').value);
+  renderAll();
+})();
+</script>
+</body>
+</html>
